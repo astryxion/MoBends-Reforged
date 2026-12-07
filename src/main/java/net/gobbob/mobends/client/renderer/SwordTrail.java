@@ -2,9 +2,11 @@ package net.gobbob.mobends.client.renderer;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.gobbob.mobends.animation.player.Animation_Attack_Sword;
 import net.gobbob.mobends.client.ClientProxy;
 import net.gobbob.mobends.client.model.ModelRendererBends;
 import net.gobbob.mobends.client.model.entity.ModelBendsPlayer;
+import net.minecraft.client.model.ModelRenderer;
 import net.gobbob.mobends.util.GUtil;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
@@ -39,7 +41,8 @@ public class SwordTrail {
          GUtil.rotateX(point, part.itemRotation.getX());
          GUtil.rotateY(point, part.itemRotation.getY());
          GUtil.rotateZ(point, part.itemRotation.getZ());
-         GUtil.translate(point, new Vector3f(-1.0F, -6.0F, 0.0F));
+         float side = part.left ? 1.0F : -1.0F;
+         GUtil.translate(point, new Vector3f(side, -6.0F, 0.0F));
          GUtil.rotateX(point, part.foreArm.rotateAngleX / (float)Math.PI * 180.0F);
          GUtil.rotateY(point, part.foreArm.rotateAngleY / (float)Math.PI * 180.0F);
          GUtil.rotateZ(point, part.foreArm.rotateAngleZ / (float)Math.PI * 180.0F);
@@ -53,7 +56,7 @@ public class SwordTrail {
          GUtil.rotateX(point, part.arm.pre_rotation.getX());
          GUtil.rotateY(point, part.arm.pre_rotation.getY());
          GUtil.rotateZ(point, -part.arm.pre_rotation.getZ());
-         GUtil.translate(point, new Vector3f(-5.0F, 10.0F, 0.0F));
+         GUtil.translate(point, new Vector3f(side * 5.0F, 10.0F, 0.0F));
          GUtil.rotateX(point, part.body.rotateAngleX / (float)Math.PI * 180.0F);
          GUtil.rotateY(point, part.body.rotateAngleY / (float)Math.PI * 180.0F);
          GUtil.rotateZ(point, part.body.rotateAngleZ / (float)Math.PI * 180.0F);
@@ -89,15 +92,19 @@ public class SwordTrail {
 
    public void add(ModelBendsPlayer argModel) {
       TrailPart newPart = new TrailPart(argModel);
+      boolean left = Animation_Attack_Sword.leftHand;
+      ModelRenderer arm = left ? argModel.bipedLeftArm : argModel.bipedRightArm;
+      ModelRenderer foreArm = left ? argModel.bipedLeftForeArm : argModel.bipedRightForeArm;
+      newPart.left = left;
       newPart.body.sync((ModelRendererBends)argModel.bipedBody);
       newPart.body.setPosition(argModel.bipedBody.rotationPointX, argModel.bipedBody.rotationPointY, argModel.bipedBody.rotationPointZ);
       newPart.body.setOffset(argModel.bipedBody.offsetX, argModel.bipedBody.offsetY, argModel.bipedBody.offsetZ);
-      newPart.arm.sync((ModelRendererBends)argModel.bipedRightArm);
-      newPart.arm.setPosition(argModel.bipedRightArm.rotationPointX, argModel.bipedRightArm.rotationPointY, argModel.bipedRightArm.rotationPointZ);
-      newPart.arm.setOffset(argModel.bipedRightArm.offsetX, argModel.bipedRightArm.offsetY, argModel.bipedRightArm.offsetZ);
-      newPart.foreArm.sync((ModelRendererBends)argModel.bipedRightForeArm);
-      newPart.foreArm.setPosition(argModel.bipedRightForeArm.rotationPointX, argModel.bipedRightForeArm.rotationPointY, argModel.bipedRightForeArm.rotationPointZ);
-      newPart.foreArm.setOffset(argModel.bipedRightForeArm.offsetX, argModel.bipedRightForeArm.offsetY, argModel.bipedRightForeArm.offsetZ);
+      newPart.arm.sync((ModelRendererBends)arm);
+      newPart.arm.setPosition(arm.rotationPointX, arm.rotationPointY, arm.rotationPointZ);
+      newPart.arm.setOffset(arm.offsetX, arm.offsetY, arm.offsetZ);
+      newPart.foreArm.sync((ModelRendererBends)foreArm);
+      newPart.foreArm.setPosition(foreArm.rotationPointX, foreArm.rotationPointY, foreArm.rotationPointZ);
+      newPart.foreArm.setOffset(foreArm.offsetX, foreArm.offsetY, foreArm.offsetZ);
       newPart.renderOffset.set(argModel.renderOffset.vSmooth);
       newPart.renderRotation.set(argModel.renderRotation.vSmooth);
       newPart.itemRotation.set(argModel.renderItemRotation.vSmooth);
@@ -125,6 +132,7 @@ public class SwordTrail {
       public Vector3f renderRotation = new Vector3f();
       public Vector3f renderOffset = new Vector3f();
       public Vector3f itemRotation = new Vector3f();
+      public boolean left;
       float ticksExisted;
 
       public TrailPart(ModelBendsPlayer argModel) {

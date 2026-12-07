@@ -6,6 +6,8 @@ import net.gobbob.mobends.MoBends;
 import net.gobbob.mobends.client.model.ModelArmorGlue;
 import net.gobbob.mobends.client.model.ModelCustomArmor;
 import net.gobbob.mobends.client.model.entity.ModelBendsPlayer;
+import net.gobbob.mobends.compat.adventurebackpack.AdventureBackpackRender;
+import net.gobbob.mobends.compat.battlegear.BattlegearBodySpace;
 import net.gobbob.mobends.compat.aether.AetherAccessoriesRender;
 import net.gobbob.mobends.compat.skinlayers3d.SkinLayersRender;
 import net.gobbob.mobends.compat.superhero.SuperheroArmorCompat;
@@ -299,9 +301,17 @@ public class RenderBendsPlayer extends RenderPlayer {
          return;
       }
 
+      // Stock Adventure Backpack reads shoulder angles during specials. Keep the worn
+      // stack hidden until both Pre and Post have run, then paint the pack on the torso.
+      ItemStack hiddenBackpack = AdventureBackpackRender.hideWorn(argPlayer);
+      try {
       RenderPlayerEvent.Specials.Pre event = new RenderPlayerEvent.Specials.Pre(argPlayer, this, argPartialTicks);
       if (!MinecraftForge.EVENT_BUS.post(event)) {
+         if (hiddenBackpack != null) {
+            event.renderCape = false;
+         }
          GL11.glColor3f(1.0F, 1.0F, 1.0F);
+         AdventureBackpackRender.renderWorn(argPlayer, hiddenBackpack, this.modelBipedMain);
          ItemStack itemstack = argPlayer.inventory.armorItemInSlot(3);
          if (itemstack != null && event.renderHelmet) {
             GL11.glPushMatrix();
@@ -360,7 +370,7 @@ public class RenderBendsPlayer extends RenderPlayer {
          }
 
          boolean flag = argPlayer.func_152122_n();
-         flag = event.renderCape && flag;
+         flag = event.renderCape && flag && ((SettingsBoolean)SettingsNode.getSetting("cape")).data;
          if (flag && !argPlayer.isInvisible() && !argPlayer.getHideCape()) {
             this.bindTexture(argPlayer.getLocationCape());
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -518,7 +528,15 @@ public class RenderBendsPlayer extends RenderPlayer {
          net.gobbob.mobends.compat.hats.HatsRender.renderPlayerHat(argPlayer, this.modelBipedMain, argPartialTicks);
          AetherAccessoriesRender.renderPlayerAccessories(argPlayer, this.modelBipedMain, argPartialTicks);
 
-         MinecraftForge.EVENT_BUS.post(new RenderPlayerEvent.Specials.Post(argPlayer, this, argPartialTicks));
+         BattlegearBodySpace.begin(this);
+         try {
+            MinecraftForge.EVENT_BUS.post(new RenderPlayerEvent.Specials.Post(argPlayer, this, argPartialTicks));
+         } finally {
+            BattlegearBodySpace.end();
+         }
+      }
+      } finally {
+         AdventureBackpackRender.showWorn(argPlayer, hiddenBackpack);
       }
    }
 

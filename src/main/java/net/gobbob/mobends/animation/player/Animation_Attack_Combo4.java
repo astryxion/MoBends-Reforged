@@ -15,14 +15,18 @@ public class Animation_Attack_Combo4 {
          model.swordTrail.reset();
       }
 
-      if (player.getCurrentEquippedItem() != null) {
+      if (Animation_Attack_Sword.itemInHand(player) != null) {
          model.swordTrail.add(model);
       }
 
       float attackState = data.ticksAfterPunch / 10.0F;
       float armSwing = Animation_Attack_Sword.clamp01(attackState * 2.0F);
       float var5 = Animation_Attack_Sword.clamp01(attackState * 1.6F);
-      float renderYaw = MathHelper.wrapAngleTo180_float(30.0F + 360.0F * var5);
+      float spin = 30.0F + 360.0F * var5;
+      if (Animation_Attack_Sword.leftHand) {
+         spin = -spin;
+      }
+      float renderYaw = MathHelper.wrapAngleTo180_float(spin);
 
       Animation_Attack_Sword.applyBodyAndHead(model, 20.0F - attackState * 20.0F, 20.0F * attackState, 0.9F);
       Animation_Attack_Sword.setOffArm(model, -80.0F, 0.3F);

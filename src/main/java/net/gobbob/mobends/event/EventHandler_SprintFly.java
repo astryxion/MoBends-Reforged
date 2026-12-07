@@ -1,5 +1,6 @@
 package net.gobbob.mobends.event;
 
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.gobbob.mobends.settings.SettingsBoolean;
@@ -8,28 +9,30 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.PlayerCapabilities;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * 1.8+ / 1.12.2 creative flight doubles speed while sprinting ({@code Ctrl+W}).
- * 1.7.10 does not — apply a fixed 2× vanilla fly-speed while flying and sprinting.
- * <p>
- * Uses absolute speeds (never multiplies the current value) so client/server tick
- * interplay cannot compound into runaway flight.
+ * 1.8+ / 1.12.2 creative flight speeds up while sprinting ({@code Ctrl}).
+ * 1.7.10 does not, and its sprint flag often stays off in the air, so the boost
+ * also watches the sprint key. The stored base speed is applied as a multiple
+ * once — it is never read back and multiplied again.
  */
 public class EventHandler_SprintFly {
 
    private static final float VANILLA_FLY_SPEED = 0.05F;
-   private static final float SPRINT_FLY_SPEED = VANILLA_FLY_SPEED * 2.0F;
+   /** 4× vanilla. 2× still felt like a walk in creative flight. */
+   private static final float SPRINT_MULTIPLIER = 4.0F;
+   private static final float SPRINT_FLY_SPEED = VANILLA_FLY_SPEED * SPRINT_MULTIPLIER;
 
    private static Field flySpeedField;
    private static boolean fieldResolved;
 
-   /** Players we currently have at sprint-fly speed (identity keys — client vs server are separate). */
-   private static final Map boosted = new IdentityHashMap();
+   /** Base fly speed captured when a boost starts (identity keys — client vs server are separate). */
+   private static final Map baseSpeed = new IdentityHashMap();
 
-   @SubscribeEvent
+   @SubscribeEvent(priority = EventPriority.LOWEST)
    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
       if (event.phase != TickEvent.Phase.START || event.player == null) {
          return;
@@ -41,26 +44,68 @@ public class EventHandler_SprintFly {
          return;
       }
 
-      // Heal any previously compounded / corrupted fly speed immediately.
       float current = caps.getFlySpeed();
-      if (current > SPRINT_FLY_SPEED * 1.5F || current < 0.0F || Float.isNaN(current) || Float.isInfinite(current)) {
+      if (Float.isNaN(current) || Float.isInfinite(current) || current < 0.0F) {
          setFlySpeed(caps, VANILLA_FLY_SPEED);
-         boosted.remove(player);
+         baseSpeed.remove(player);
          current = VANILLA_FLY_SPEED;
       }
 
       SettingsBoolean setting = (SettingsBoolean) SettingsNode.getSetting("sprintFlyBoost");
       boolean enabled = setting == null || setting.data;
-      boolean shouldBoost = enabled && caps.isFlying && player.isSprinting();
+      boolean sprinting = player.isSprinting() || sprintKeyHeld(player);
+      if (sprinting && caps.isFlying && player.worldObj != null && player.worldObj.isRemote && !player.isSprinting()) {
+         player.setSprinting(true);
+      }
+      boolean shouldBoost = enabled && caps.isFlying && sprinting;
 
       if (shouldBoost) {
-         setFlySpeed(caps, SPRINT_FLY_SPEED);
-         boosted.put(player, Boolean.TRUE);
-      } else if (boosted.remove(player) != null) {
-         setFlySpeed(caps, VANILLA_FLY_SPEED);
-      } else if (Math.abs(current - SPRINT_FLY_SPEED) < 0.0001F && !(caps.isFlying && player.isSprinting())) {
-         // Left sprint-fly without a map entry (e.g. after reload) — snap back to vanilla.
-         setFlySpeed(caps, VANILLA_FLY_SPEED);
+         Float base = (Float) baseSpeed.get(player);
+         if (base == null) {
+            float captured = current;
+            // 2× or 4× vanilla is a boost this handler wrote, not the player's base speed.
+            if (captured <= 0.0F
+                  || Math.abs(captured - VANILLA_FLY_SPEED * 2.0F) < 0.001F
+                  || Math.abs(captured - SPRINT_FLY_SPEED) < 0.001F) {
+               captured = VANILLA_FLY_SPEED;
+            }
+            base = Float.valueOf(captured);
+            baseSpeed.put(player, base);
+         }
+         float boostedSpeed = base.floatValue() * SPRINT_MULTIPLIER;
+         if (boostedSpeed < SPRINT_FLY_SPEED) {
+            boostedSpeed = SPRINT_FLY_SPEED;
+         }
+         if (Float.isNaN(boostedSpeed) || Float.isInfinite(boostedSpeed) || boostedSpeed < 0.0F) {
+            boostedSpeed = SPRINT_FLY_SPEED;
+         }
+         if (Math.abs(current - boostedSpeed) > 0.0001F) {
+            setFlySpeed(caps, boostedSpeed);
+         }
+      } else {
+         Float base = (Float) baseSpeed.remove(player);
+         if (base != null) {
+            float boostedSpeed = base.floatValue() * SPRINT_MULTIPLIER;
+            if (boostedSpeed < SPRINT_FLY_SPEED) {
+               boostedSpeed = SPRINT_FLY_SPEED;
+            }
+            if (Math.abs(current - boostedSpeed) < 0.001F) {
+               setFlySpeed(caps, base.floatValue());
+            }
+         }
+      }
+   }
+
+   private static boolean sprintKeyHeld(EntityPlayer player) {
+      if (player == null || player.worldObj == null || !player.worldObj.isRemote) {
+         return false;
+      }
+      try {
+         Class<?> type = Class.forName("net.gobbob.mobends.client.ClientFlySprint");
+         Method keyHeld = type.getMethod("keyHeld");
+         return Boolean.TRUE.equals(keyHeld.invoke(null));
+      } catch (Throwable t) {
+         return false;
       }
    }
 

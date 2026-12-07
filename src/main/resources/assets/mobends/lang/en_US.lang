@@ -40,3 +40,4 @@ mobends.config.general.arrowTrail=Arrow Trail
 mobends.config.general.sprintFlyBoost=Sprint Fly Boost
 mobends.config.general.sprintSwimBoost=Sprint Swim Boost
 mobends.config.general.spinAttack=Spin Attack
+mobends.config.general.cape=Cape

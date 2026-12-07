@@ -33,7 +33,9 @@ public class Animation_Flying extends Animation {
       double magnitude = getInterpolatedMotionMagnitude(data);
       float ticks = data.ticks;
       float forwardMomentum = MathHelper.clamp_float((float)getForwardMomentum(player, data), -1.0F, 1.0F);
-      float sideMomentum = MathHelper.clamp_float((float)getSidewaysMomentum(player, data), -1.0F, 1.0F);
+      // Raw sideways speed (blocks/tick) pegs at 1 during a normal creative strafe and rolls
+      // both legs ~40°. Full bank now takes a committed lateral speed, not a small drift.
+      float sideMomentum = MathHelper.clamp_float((float)getSidewaysMomentum(player, data) / 0.4F, -1.0F, 1.0F);
       double xzMomentum = getInterpolatedXZMotionMagnitude(data);
       float headPitch = model.headRotationX;
       float headYaw = model.headRotationY;
@@ -53,6 +55,9 @@ public class Animation_Flying extends Animation {
       model.renderRotation.setSmoothY(0.0F, 0.7F);
       model.renderRotation.setSmoothZ(0.0F, 0.7F);
       model.renderOffset.setSmooth(new Vector3f(0.0F, 0.0F, 0.0F), 0.7F);
+      // Attack, riding, and other ground poses write leg yaw that flying never touched,
+      // so a twist stuck until the next landing animation overwrote it.
+      relaxLegTwist(model, 0.6F);
 
       if (player.isSprinting() && !model.aimedBow && data.ticksAfterPunch >= 10.0F) {
          float speedFactor = MathHelper.clamp_float((float)magnitude, 0.0F, 0.2F) / 0.2F;
@@ -133,6 +138,15 @@ public class Animation_Flying extends Animation {
             center.localRotateY(-bodyLookYaw);
          }
       }
+   }
+
+   private static void relaxLegTwist(ModelBendsPlayer model, float smooth) {
+      ((ModelRendererBends)model.bipedLeftLeg).rotation.setSmoothY(0.0F, smooth);
+      ((ModelRendererBends)model.bipedRightLeg).rotation.setSmoothY(0.0F, smooth);
+      ((ModelRendererBends)model.bipedLeftForeLeg).rotation.setSmoothY(0.0F, smooth);
+      ((ModelRendererBends)model.bipedLeftForeLeg).rotation.setSmoothZ(0.0F, smooth);
+      ((ModelRendererBends)model.bipedRightForeLeg).rotation.setSmoothY(0.0F, smooth);
+      ((ModelRendererBends)model.bipedRightForeLeg).rotation.setSmoothZ(0.0F, smooth);
    }
 
    private static double getMotionMagnitude(Data_Player data) {

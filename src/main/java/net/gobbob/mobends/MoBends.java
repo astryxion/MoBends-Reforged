@@ -25,7 +25,7 @@ import net.minecraftforge.common.config.Configuration;
 public class MoBends {
    public static final String MODID = "mobends";
    public static final String MODNAME = "Mo' Bends";
-   public static final String VERSION = "1.2.0";
+   public static final String VERSION = "1.2.1";
    @SidedProxy(
       serverSide = "net.gobbob.mobends.CommonProxy",
       clientSide = "net.gobbob.mobends.client.ClientProxy"
@@ -65,6 +65,7 @@ public class MoBends {
       applyGeneralBoolean("sprintFlyBoost", "Sprint Fly Boost");
       applyGeneralBoolean("sprintSwimBoost", "Sprint Swim Boost");
       applyGeneralBoolean("spinAttack", "Spin Attack");
+      applyGeneralBoolean("cape", "Cape", "Show player capes. Minecraft 1.7.10 has no built-in cape toggle.");
       config.setCategoryLanguageKey("animate", "mobends.config.category.animate");
       config.setCategoryLanguageKey("general", "mobends.config.category.general");
       if (config.hasCategory("Animate") && config.getCategory("Animate") != config.getCategory("animate")) {
@@ -77,7 +78,13 @@ public class MoBends {
    }
 
    private static void applyGeneralBoolean(String settingId, String configName) {
-      net.minecraftforge.common.config.Property prop = config.get("general", configName, true);
+      applyGeneralBoolean(settingId, configName, null);
+   }
+
+   private static void applyGeneralBoolean(String settingId, String configName, String comment) {
+      net.minecraftforge.common.config.Property prop = comment == null
+            ? config.get("general", configName, true)
+            : config.get("general", configName, true, comment);
       prop.setLanguageKey("mobends.config.general." + settingId);
       ((SettingsBoolean)SettingsNode.getSetting(settingId)).data = prop.getBoolean();
    }
@@ -97,6 +104,7 @@ public class MoBends {
       config.get("general", "Sprint Fly Boost", true).set(((SettingsBoolean)SettingsNode.getSetting("sprintFlyBoost")).data);
       config.get("general", "Sprint Swim Boost", true).set(((SettingsBoolean)SettingsNode.getSetting("sprintSwimBoost")).data);
       config.get("general", "Spin Attack", true).set(((SettingsBoolean)SettingsNode.getSetting("spinAttack")).data);
+      config.get("general", "Cape", true).set(((SettingsBoolean)SettingsNode.getSetting("cape")).data);
       config.get("general", "Current Pack", 0).set(BendsPack.currentPack);
       savingConfig = true;
       try {

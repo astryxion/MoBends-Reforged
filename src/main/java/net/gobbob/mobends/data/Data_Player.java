@@ -3,6 +3,7 @@ package net.gobbob.mobends.data;
 import java.util.ArrayList;
 import java.util.List;
 import net.gobbob.mobends.client.model.ModelRendererBends;
+import net.gobbob.mobends.compat.battlegear.BattlegearOffhand;
 import net.gobbob.mobends.client.model.entity.ModelBendsPlayer;
 import net.gobbob.mobends.client.renderer.SwordTrail;
 import net.gobbob.mobends.settings.SettingsBoolean;
@@ -14,6 +15,8 @@ import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockVine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 public class Data_Player extends EntityData {
@@ -44,6 +47,11 @@ public class Data_Player extends EntityData {
    public boolean sprintJumpLeg = false;
    public boolean fistPunchArm = false;
    public int currentAttack = 0;
+   public float ticksAfterOffhand = 0.0F;
+   public int currentOffhandAttack = 0;
+   public boolean alreadyOffhandPunched = false;
+   /** True from an offhand swing until the recovery window ends, so an idle offhand does not hold a stance. */
+   public boolean offhandAttackActive = false;
    public float climbingCycle = 0.0F;
    public boolean climbing = false;
    /** Sprint-jump foreleg relax progress (0-1), per-player for 1.12.2 SprintJumpAnimationBit. */
@@ -147,6 +155,27 @@ public class Data_Player extends EntityData {
       super.update(argPartialTicks);
       if (this.ticksAfterPunch > 20.0F) {
          this.currentAttack = 0;
+      }
+
+      this.ticksAfterOffhand += this.ticksPerFrame;
+      if (this.ticksAfterOffhand > 20.0F) {
+         this.currentOffhandAttack = 0;
+      }
+      if (this.offhandAttackActive && this.ticksAfterOffhand >= 10.0F) {
+         this.offhandAttackActive = false;
+      }
+
+      EntityLivingBase swinging = this.getEntity();
+      if (swinging instanceof EntityPlayer && BattlegearOffhand.present()) {
+         EntityPlayer player = (EntityPlayer)swinging;
+         if (BattlegearOffhand.swingProgress(player) > 0.0F) {
+            if (!this.alreadyOffhandPunched) {
+               this.onOffhandPunch(player);
+               this.alreadyOffhandPunched = true;
+            }
+         } else {
+            this.alreadyOffhandPunched = false;
+         }
       }
 
       if (this.calcClimbing()) {
@@ -304,5 +333,33 @@ public class Data_Player extends EntityData {
          this.ticksAfterPunch = 0.0F;
       }
 
+   }
+
+   public void onOffhandPunch(EntityPlayer player) {
+      ItemStack offhand = BattlegearOffhand.offhandItem(player);
+      if (offhand != null) {
+         if (this.ticksAfterOffhand <= 6.0F) {
+            return;
+         }
+
+         if (this.currentOffhandAttack == 1) {
+            this.currentOffhandAttack = 2;
+         } else if (this.currentOffhandAttack == 2) {
+            this.currentOffhandAttack = 3;
+         } else if (this.currentOffhandAttack == 3) {
+            this.currentOffhandAttack = 4;
+         } else if (this.currentOffhandAttack == 4) {
+            boolean spin = ((SettingsBoolean)SettingsNode.getSetting("spinAttack")).data;
+            this.currentOffhandAttack = !spin || player.isRiding() ? 1 : 5;
+         } else {
+            this.currentOffhandAttack = 1;
+         }
+
+         this.ticksAfterOffhand = 0.0F;
+         this.offhandAttackActive = true;
+      } else {
+         this.ticksAfterOffhand = 0.0F;
+         this.offhandAttackActive = true;
+      }
    }
 }

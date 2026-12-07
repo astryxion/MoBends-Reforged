@@ -1,6 +1,5 @@
 package net.gobbob.mobends.animation.player;
 
-import net.gobbob.mobends.client.model.ModelRendererBends;
 import net.gobbob.mobends.client.model.entity.ModelBendsPlayer;
 import net.gobbob.mobends.data.Data_Player;
 import net.minecraft.entity.player.EntityPlayer;
@@ -25,13 +24,7 @@ public class Animation_Attack_Combo2 {
       Animation_Attack_Sword.setForeArms(model, -10.0F, -60.0F, 0.3F);
 
       if (Animation_Attack_Sword.isStillHorizontally(data) && !player.isRiding()) {
-         ((ModelRendererBends)model.bipedRightLeg).rotation.setSmoothX(-20.0F, 0.9F);
-         ((ModelRendererBends)model.bipedRightLeg).rotation.setSmoothY(15.0F, 0.9F);
-         ((ModelRendererBends)model.bipedRightLeg).rotation.setSmoothZ(5.0F, 0.9F);
-         ((ModelRendererBends)model.bipedLeftLeg).rotation.setSmoothX(-20.0F, 0.9F);
-         ((ModelRendererBends)model.bipedLeftLeg).rotation.setSmoothY(-15.0F, 0.9F);
-         ((ModelRendererBends)model.bipedLeftLeg).rotation.setSmoothZ(-5.0F, 0.9F);
-         ((ModelRendererBends)model.bipedRightForeLeg).rotation.setSmoothX(25.0F, 0.9F);
+         Animation_Attack_Sword.poseSlashStepLegs(model);
          model.renderRotation.setSmoothY(0.0F, 0.3F);
          model.renderOffset.setSmoothY(-1.0F);
       }
