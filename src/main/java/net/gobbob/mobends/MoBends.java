@@ -20,12 +20,12 @@ import net.minecraftforge.common.config.Configuration;
    modid = "mobends",
    version = MoBends.VERSION,
    guiFactory = "net.gobbob.mobends.client.MoBendsGuiFactory",
-   dependencies = "after:Hats;after:fiskheroes;after:legends;after:skinlayers3d;after:aether;after:aether_legacy;after:lotr;after:thebetweenlands;after:TwilightForest"
+   dependencies = "after:Hats;after:fiskheroes;after:legends;after:skinlayers3d;after:aether;after:aether_legacy;after:lotr;after:thebetweenlands;after:TwilightForest;after:Morph"
 )
 public class MoBends {
    public static final String MODID = "mobends";
    public static final String MODNAME = "Mo' Bends";
-   public static final String VERSION = "1.2.1";
+   public static final String VERSION = "1.2.2";
    @SidedProxy(
       serverSide = "net.gobbob.mobends.CommonProxy",
       clientSide = "net.gobbob.mobends.client.ClientProxy"

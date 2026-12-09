@@ -4,6 +4,7 @@ import net.gobbob.mobends.AnimatedEntity;
 import net.gobbob.mobends.animation.player.Animation_Falling;
 import net.gobbob.mobends.client.model.ModelRendererBends;
 import net.gobbob.mobends.client.model.ModelRendererBends_SeperatedChild;
+import net.gobbob.mobends.compat.morph.MorphHandCompat;
 import net.gobbob.mobends.client.renderer.SwordTrail;
 import net.gobbob.mobends.data.Data_Player;
 import net.gobbob.mobends.pack.BendsPack;
@@ -152,6 +153,10 @@ public class ModelBendsPlayer extends ModelBiped {
    }
 
    public void setRotationAngles(float argSwingTime, float argSwingAmount, float argArmSway, float argHeadY, float argHeadX, float argNr6, Entity argEntity) {
+      // Morph has replaced bipedRightArm with a vanilla part. Pose that arm and skip the bend casts.
+      if (MorphHandCompat.poseSwappedRightArm(this, argSwingTime, argSwingAmount, argArmSway, argHeadY, argHeadX)) {
+         return;
+      }
       if (Minecraft.getMinecraft().theWorld != null) {
          if (!Minecraft.getMinecraft().theWorld.isRemote || !Minecraft.getMinecraft().isGamePaused()) {
             Data_Player data = Data_Player.get(argEntity.getEntityId());

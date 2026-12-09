@@ -12,6 +12,7 @@ import net.gobbob.mobends.client.renderer.entity.RenderBendsArrow;
 import net.gobbob.mobends.compat.adventurebackpack.AdventureBackpackRender;
 import net.gobbob.mobends.compat.aether.AetherAccessoriesRender;
 import net.gobbob.mobends.compat.hats.HatsRender;
+import net.gobbob.mobends.compat.morph.MorphHandCompat;
 import net.gobbob.mobends.compat.skinlayers3d.SkinLayersRender;
 import net.gobbob.mobends.compat.waveycapes.WaveyCapesRender;
 import net.gobbob.mobends.event.EventHandler_DataUpdate;
@@ -41,6 +42,7 @@ public class ClientProxy extends CommonProxy {
 
    public void postInit() {
       HatsRender.registerIfPresent();
+      MorphHandCompat.registerIfPresent();
       SkinLayersRender.registerIfPresent();
       WaveyCapesRender.registerIfPresent();
       AetherAccessoriesRender.registerIfPresent();
